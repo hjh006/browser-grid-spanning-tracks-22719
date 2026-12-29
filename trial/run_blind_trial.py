@@ -14,9 +14,12 @@ TRIAL_DIR = BENCH_ROOT / "trial"
 
 
 def stage_blind_bundle(dest: Path) -> None:
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir(parents=True, exist_ok=True)
+    # Never replace or recursively remove caller-owned paths. Atomically create
+    # a fresh private directory; existing files, directories and symlinks fail.
+    try:
+        dest.mkdir(mode=0o700, parents=True, exist_ok=False)
+    except FileExistsError as exc:
+        raise SystemExit(f"Refusing to overwrite existing staging path: {dest}") from exc
     shutil.copy2(BENCH_ROOT / "task.md", dest / "task.md")
     for fname in ("engine.py", "test_base.py", "sample.json", "SEED.txt", "README.md"):
         shutil.copy2(BENCH_ROOT / "starter" / fname, dest / fname)
@@ -53,7 +56,7 @@ def main() -> None:
     ap.add_argument("--score", action="store_true")
     args = ap.parse_args()
     if args.stage:
-        stage_blind_bundle(Path(args.stage).resolve())
+        stage_blind_bundle(Path(args.stage).absolute())
     elif args.score:
         score_trial()
     else:

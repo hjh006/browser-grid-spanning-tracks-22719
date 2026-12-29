@@ -14,6 +14,8 @@
 - `evidence/`: 宿主机 + 离线 Docker 容器双对照及变异测试实跑日志
 
 ## 一键复现命令
+
+下方宿主机命令仅适用于已审查固定版本，不能作为不可信候选源码的沙箱。未知候选应使用 `ENVIRONMENT.md` 所述一次性离线隔离环境；`--stage` 只能使用新的目标目录，不会覆盖或删除已有目录。
 ```bash
 python3 verify.py --all --report-out evidence/report.json
 bash tests/test.sh solution
