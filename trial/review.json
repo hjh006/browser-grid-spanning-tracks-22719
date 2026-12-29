@@ -1,0 +1,78 @@
+{
+  "candidate": "/home/antigravity/deliveries/browser-grid-spanning-tracks-22719/trial",
+  "baseline_passed": true,
+  "evaluation": {
+    "passed": true,
+    "cases_passed": 42,
+    "cases_total": 42,
+    "by_category": {
+      "core": {
+        "passed": 18,
+        "total": 18
+      },
+      "edge": {
+        "passed": 18,
+        "total": 18
+      },
+      "legacy": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "functional_score": 1.0,
+    "rubric": {
+      "functional_and_test_quality": 1.0,
+      "code_quality": 1.0,
+      "modification_scope": 1.0,
+      "code_style": 1.0,
+      "weighted_total": 1.0,
+      "weighted_total_100": 100.0
+    },
+    "blocker_count": 0,
+    "blockers": [],
+    "code_quality": {
+      "score": 1.0,
+      "checks": {
+        "stdlib_only": true,
+        "no_bare_except": true,
+        "no_cheat_literals": true,
+        "modular_functions": true,
+        "no_stray_prints": true
+      },
+      "bad_imports": [],
+      "bare_excepts": 0,
+      "function_count": 13,
+      "max_cyclomatic_complexity": 93,
+      "cheat_hits": []
+    },
+    "modification_scope": {
+      "score": 1.0,
+      "checks": {
+        "single_target_file": true,
+        "non_empty_patch": true,
+        "bounded_line_count": true,
+        "preserves_run_entrypoint": true
+      },
+      "lines_total": 485,
+      "lines_added": 184,
+      "lines_removed": 50,
+      "disallowed_files": []
+    },
+    "code_style": {
+      "score": 1.0,
+      "checks": {
+        "no_tab_indentation": true,
+        "no_trailing_whitespace": true,
+        "max_line_len_140": true,
+        "has_module_docstring": true,
+        "no_unused_imports": true,
+        "uses_future_annotations": true
+      },
+      "tab_lines": [],
+      "trailing_ws_lines": [],
+      "long_lines": [],
+      "unused_imports": []
+    },
+    "failed_cases": []
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "task_id": "browser-grid-spanning-tracks-22719",
+  "order_id": 22719,
+  "bid_id": 87409,
+  "python_version": "3.12.16",
+  "overall_passed": true,
+  "starter_control": {
+    "baseline_8_passed": true,
+    "hidden_passed": false,
+    "cases_passed": 9,
+    "cases_total": 42,
+    "blocker_count": 90,
+    "rubric_100": 46.41
+  },
+  "reference_control": {
+    "baseline_8_passed": true,
+    "solution_self_tests_passed": true,
+    "hidden_passed": true,
+    "cases_passed": 42,
+    "cases_total": 42,
+    "by_category": {
+      "core": {
+        "passed": 18,
+        "total": 18
+      },
+      "edge": {
+        "passed": 18,
+        "total": 18
+      },
+      "legacy": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "blocker_count": 0,
+    "rubric": {
+      "functional_and_test_quality": 1.0,
+      "code_quality": 1.0,
+      "modification_scope": 1.0,
+      "code_style": 1.0,
+      "weighted_total": 1.0,
+      "weighted_total_100": 100.0
+    }
+  },
+  "mutation_testing": {
+    "killed": 10,
+    "total": 10,
+    "kill_rate": 1.0,
+    "mutants": [
+      {
+        "id": "M01_double_count_span_gap",
+        "killed": true,
+        "cases_passed": 24,
+        "blocker_count": 25
+      },
+      {
+        "id": "M02_no_cap_freeze_redistribution",
+        "killed": true,
+        "cases_passed": 30,
+        "blocker_count": 16
+      },
+      {
+        "id": "M03_no_floor_freeze_on_fr",
+        "killed": true,
+        "cases_passed": 37,
+        "blocker_count": 20
+      },
+      {
+        "id": "M04_no_waterfill_overflow",
+        "killed": true,
+        "cases_passed": 37,
+        "blocker_count": 7
+      },
+      {
+        "id": "M05_reverse_span_order",
+        "killed": true,
+        "cases_passed": 40,
+        "blocker_count": 8
+      },
+      {
+        "id": "M06_ignore_sum_fr_lt_one",
+        "killed": true,
+        "cases_passed": 40,
+        "blocker_count": 2
+      },
+      {
+        "id": "M07_min_does_not_beat_max",
+        "killed": true,
+        "cases_passed": 41,
+        "blocker_count": 2
+      },
+      {
+        "id": "M08_omit_inner_gap_on_item_box_width",
+        "killed": true,
+        "cases_passed": 21,
+        "blocker_count": 52
+      },
+      {
+        "id": "M09_omit_row_gap_on_spanning_rows",
+        "killed": true,
+        "cases_passed": 40,
+        "blocker_count": 7
+      },
+      {
+        "id": "M10_disable_dense_backfill",
+        "killed": true,
+        "cases_passed": 41,
+        "blocker_count": 6
+      }
+    ]
+  },
+  "blind_trial": {
+    "status": "COMPLETED",
+    "baseline_8_passed": true,
+    "hidden_passed": true,
+    "cases_passed": 42,
+    "cases_total": 42,
+    "blocker_count": 0,
+    "rubric": {
+      "functional_and_test_quality": 1.0,
+      "code_quality": 1.0,
+      "modification_scope": 1.0,
+      "code_style": 1.0,
+      "weighted_total": 1.0,
+      "weighted_total_100": 100.0
+    }
+  }
+}

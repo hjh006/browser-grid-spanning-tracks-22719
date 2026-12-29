@@ -1,0 +1,373 @@
+--- starter/engine.py	2026-12-29 01:13:59.792796292 +0000
++++ solution/engine.py	2026-12-29 01:33:02.115006709 +0000
+@@ -1,7 +1,8 @@
+ #!/usr/bin/env python3
+-"""Starter CSS Grid Layout Engine (contains 5 realistic track-sizing bugs to fix).
++"""Deterministic Browser CSS Grid Layout Engine: Spanning-Item Intrinsic Sizing,
++Gap Deduplication, Iterative Cap-Freeze Track Redistribution & Auto-Placement.
+ 
+-ClawHunt Order #22719 (Bid #87409 · B6 Bug Fixing · Browser Engine · Expert).
++Reference implementation for ClawHunt Order #22719 (Bid #87409 · B6 Bug Fixing · Browser Engine · Expert).
+ Pure Python 3.12 standard library only.
+ """
+ from __future__ import annotations
+@@ -20,7 +21,7 @@
+ class TrackSpec:
+     index: int
+     min_size: float = 0.0
+-    max_size: Optional[float] = None
++    max_size: Optional[float] = None  # None = unbounded (+inf)
+     fr: float = 0.0
+     intrinsic_min: bool = True
+     intrinsic_max: bool = False
+@@ -56,23 +57,23 @@
+         px = float(raw["px"])
+         return TrackSpec(index=idx, min_size=px, max_size=px, fr=0.0, intrinsic_min=False, intrinsic_max=False)
+     if kind == "fr":
++        fr_val = float(raw.get("fr", 1.0))
++        min_s = float(raw.get("min_size", 0.0))
++        max_s = None if raw.get("max_size") is None else float(raw["max_size"])
+         return TrackSpec(
+             index=idx,
+-            min_size=float(raw.get("min_size", 0.0)),
+-            max_size=None if raw.get("max_size") is None else float(raw["max_size"]),
+-            fr=float(raw.get("fr", 1.0)),
++            min_size=min_s,
++            max_size=max_s,
++            fr=fr_val,
+             intrinsic_min=bool(raw.get("intrinsic_min", True)),
+             intrinsic_max=bool(raw.get("intrinsic_max", False)),
+         )
+     if kind == "auto":
+-        return TrackSpec(
+-            index=idx,
+-            min_size=float(raw.get("min_size", 0.0)),
+-            max_size=None if raw.get("max_size") is None else float(raw["max_size"]),
+-            fr=0.0,
+-            intrinsic_min=True,
+-            intrinsic_max=True,
+-        )
++        min_s = float(raw.get("min_size", 0.0))
++        max_s = None if raw.get("max_size") is None else float(raw["max_size"])
++        return TrackSpec(index=idx, min_size=min_s, max_size=max_s, fr=0.0, intrinsic_min=True, intrinsic_max=True)
++
++    # Generic / minmax dict spec
+     min_s = float(raw.get("min_size", raw.get("px", 0.0)))
+     max_raw = raw.get("max_size")
+     max_s: Optional[float] = None if (max_raw is None or str(max_raw).lower() == "inf") else float(max_raw)
+@@ -106,7 +107,12 @@
+     )
+ 
+ 
+-def _place_items(items: List[GridItem], tracks: List[TrackSpec], dense: bool) -> Tuple[List[PlacedItem], int]:
++def _place_items(
++    items: List[GridItem],
++    tracks: List[TrackSpec],
++    dense: bool,
++) -> Tuple[List[PlacedItem], int]:
++    """Place grid items deterministically (explicit -> row-locked -> auto-placed)."""
+     occupied: Set[Tuple[int, int]] = set()
+     placed: List[PlacedItem] = []
+ 
+@@ -128,6 +134,7 @@
+             for cc in range(c, c + cs):
+                 occupied.add((rr, cc))
+ 
++    # Pass 1: explicit both row and col
+     deferred: List[GridItem] = []
+     for it in items:
+         if it.row_start is not None and it.col_start is not None:
+@@ -137,6 +144,7 @@
+         else:
+             deferred.append(it)
+ 
++    # Pass 2: explicit row only
+     auto_items: List[GridItem] = []
+     for it in deferred:
+         if it.row_start is not None:
+@@ -151,6 +159,7 @@
+         else:
+             auto_items.append(it)
+ 
++    # Pass 3: explicit col only or fully auto
+     cursor_r, cursor_c = 0, 0
+     for it in auto_items:
+         if it.col_start is not None:
+@@ -187,20 +196,53 @@
+     return placed, num_rows
+ 
+ 
++def _distribute_waterfill(
++    values: List[float],
++    limits: List[float],
++    indices: List[int],
++    extra: float,
++) -> float:
++    """Distribute `extra` width equally across `indices`, iteratively freezing any track hitting `limits[i]`.
++
++    Returns any unallocated remainder if all tracks in `indices` hit their limits.
++    """
++    rem = extra
++    active = [i for i in indices if values[i] + EPS < limits[i]]
++    while rem > EPS and active:
++        share = rem / len(active)
++        hit = [i for i in active if values[i] + share >= limits[i] - EPS]
++        if hit:
++            for i in hit:
++                rem -= max(0.0, limits[i] - values[i])
++                values[i] = limits[i]
++            active = [i for i in active if i not in hit]
++        else:
++            for i in active:
++                values[i] += share
++            rem = 0.0
++            break
++    return max(0.0, rem)
++
++
+ def _solve_column_tracks(
+     tracks: List[TrackSpec],
+     placed: List[PlacedItem],
+     container_width: float,
+     column_gap: float,
+ ) -> Tuple[List[float], List[float], List[float]]:
++    """CSS Grid Track Sizing Algorithm returning (final_widths, base_sizes, growth_limits)."""
+     n = len(tracks)
+     if n == 0:
+         return [], [], []
+ 
++    # Step 1: Initialize base sizes and growth limits (CSS Grid §11.4: min wins over max)
+     base: List[float] = [t.min_size for t in tracks]
+-    limit: List[float] = [math.inf if t.max_size is None else max(t.min_size, t.max_size) for t in tracks]
++    limit: List[float] = [
++        math.inf if t.max_size is None else max(t.min_size, t.max_size)
++        for t in tracks
++    ]
+ 
+-    # Single-column items
++    # Step 2a: Single-column items (col_span == 1)
+     max_targets: List[float] = list(base)
+     for p in placed:
+         if p.item.col_span != 1:
+@@ -211,48 +253,129 @@
+             base[c] = max(base[c], min(p.item.min_content, limit[c]))
+         if t.intrinsic_max:
+             max_targets[c] = max(max_targets[c], min(p.item.max_content, limit[c]))
++        else:
++            max_targets[c] = max(max_targets[c], base[c])
+ 
+-    # BUG 1 & BUG 3: Spanning items do NOT subtract column_gap*(span-1), are not sorted by span,
+-    # and distribute naively without cap-aware water-filling!
+-    for p in placed:
+-        if p.item.col_span <= 1:
+-            continue
+-        cols = list(range(p.col, p.col + p.item.col_span))
+-        current_sum = sum(base[c] for c in cols)  # BUG 1: omits spanned_gap -> double-counts column gap!
+-        extra = max(0.0, p.item.min_content - current_sum)
+-        if extra > EPS:
+-            elig = [c for c in cols if tracks[c].intrinsic_min]
+-            if elig:
+-                share = extra / len(elig)
+-                for c in elig:
+-                    # BUG 3: clamps individually without redistributing capped overflow to uncapped siblings!
+-                    base[c] = min(limit[c], base[c] + share)
++    # Step 2b: Spanning items (col_span > 1) sorted by increasing span count (CSS Grid §11.5)
++    spanning = sorted([p for p in placed if p.item.col_span > 1], key=lambda x: (x.item.col_span, x.row, x.col))
++    span_groups: Dict[int, List[PlacedItem]] = {}
++    for p in spanning:
++        span_groups.setdefault(p.item.col_span, []).append(p)
++
++    for span in sorted(span_groups.keys()):
++        group = span_groups[span]
++        # Accumulate planned increases across items of equal span (CSS Grid §11.5.1)
++        planned_base = list(base)
++        for p in group:
++            cols = list(range(p.col, p.col + span))
++            # CRITICAL: subtract column_gap * (span - 1) ONCE via current_sum!
++            spanned_gap = column_gap * (span - 1)
++            current_sum = sum(base[c] for c in cols) + spanned_gap
++            extra = max(0.0, p.item.min_content - current_sum)
++            if extra <= EPS:
++                continue
++
++            # Prefer intrinsic_min tracks; if none have room, fall back to flexible tracks with room
++            elig = [c for c in cols if tracks[c].intrinsic_min and base[c] + EPS < limit[c]]
++            trial = list(base)
++            rem = _distribute_waterfill(trial, limit, elig, extra)
++            if rem > EPS:
++                flex_elig = [c for c in cols if tracks[c].fr > 0.0 and c not in elig and trial[c] + EPS < limit[c]]
++                _distribute_waterfill(trial, limit, flex_elig, rem)
++            for c in cols:
++                planned_base[c] = max(planned_base[c], trial[c])
++        base = planned_base
++
++        # Max-content contributions for spanning items onto intrinsic_max tracks
++        for c in range(n):
++            max_targets[c] = max(max_targets[c], base[c])
++        planned_max = list(max_targets)
++        for p in group:
++            cols = list(range(p.col, p.col + span))
++            spanned_gap = column_gap * (span - 1)
++            current_sum = sum(max_targets[c] for c in cols) + spanned_gap
++            extra = max(0.0, p.item.max_content - current_sum)
++            if extra <= EPS:
++                continue
++            elig_max = [c for c in cols if tracks[c].intrinsic_max and max_targets[c] + EPS < limit[c]]
++            trial_m = list(max_targets)
++            _distribute_waterfill(trial_m, limit, elig_max, extra)
++            for c in cols:
++                planned_max[c] = max(planned_max[c], trial_m[c])
++        max_targets = planned_max
+ 
++    # Step 3: Maximize non-flexible intrinsic_max tracks up to max_targets using available free space
+     total_gap = column_gap * max(0, n - 1)
+     avail = max(0.0, container_width - total_gap)
+     widths = list(base)
+ 
+-    # Non-flex auto growth
+     free_after_base = max(0.0, avail - sum(widths))
+     if free_after_base > EPS:
+-        grow = [i for i in range(n) if tracks[i].fr == 0.0 and tracks[i].intrinsic_max and widths[i] < max_targets[i]]
+-        if grow:
+-            share = free_after_base / len(grow)
+-            for i in grow:
+-                widths[i] = min(limit[i], max_targets[i], widths[i] + share)
+-
+-    # BUG 2, BUG 4, BUG 5: Single-pass fr allocation!
+-    # - Drops leftover space when a track hits max_size (e.g. 110 / gap=10 / cap=40 gives [40, 50] instead of [40, 60]!)
+-    # - Overwrites base floor when hyp < base[i]
+-    # - Divides by sum(fr) even when sum(fr) < 1.0
++        growable_non_flex = [i for i in range(n) if tracks[i].fr == 0.0 and tracks[i].intrinsic_max and widths[i] + EPS < max_targets[i]]
++        if growable_non_flex:
++            caps = [min(limit[i], max_targets[i]) for i in range(n)]
++            _distribute_waterfill(widths, caps, growable_non_flex, free_after_base)
++
++    # Step 4: Expand flexible (`fr`) tracks via iterative freeze algorithm (CSS Grid §11.7.1)
++    # Handles BOTH min-base floor freezes AND max-size cap freezes with full remainder redistribution!
+     flex_indices = [i for i in range(n) if tracks[i].fr > 0.0]
+     if flex_indices:
+         non_flex_used = sum(widths[i] for i in range(n) if tracks[i].fr == 0.0)
+         flex_avail = max(0.0, avail - non_flex_used)
+-        total_fr = sum(tracks[i].fr for i in flex_indices)
++        frozen: Set[int] = set()
++        flex_widths: Dict[int, float] = {i: widths[i] for i in flex_indices}
++
++        while True:
++            unfrozen = [i for i in flex_indices if i not in frozen]
++            if not unfrozen:
++                break
++            used_frozen = sum(flex_widths[i] for i in flex_indices if i in frozen)
++            rem_space = max(0.0, flex_avail - used_frozen)
++            total_fr = sum(tracks[i].fr for i in unfrozen)
++            denom = max(1.0, total_fr)  # CSS Grid §11.7.1: sum(fr) < 1 consumes only fraction of space
++
++            hyp: Dict[int, float] = {i: rem_space * (tracks[i].fr / denom) for i in unfrozen}
++            floor_viol = [i for i in unfrozen if hyp[i] < widths[i] - EPS]
++            cap_viol = [i for i in unfrozen if hyp[i] > limit[i] + EPS]
++
++            if not floor_viol and not cap_viol:
++                for i in unfrozen:
++                    flex_widths[i] = hyp[i]
++                break
++
++            # W3C CSS Flexbox §9.7 / CSS Grid §11.7.1: when both floor and cap violations
++            # occur in the same pass, freeze ONLY the guaranteed-active side determined by
++            # the sign of total clamped violation V = sum(clamp(hyp[i]) - hyp[i]).
++            if floor_viol and cap_viol:
++                total_violation = sum(widths[i] - hyp[i] for i in floor_viol) + sum(limit[i] - hyp[i] for i in cap_viol)
++                if total_violation > EPS:
++                    freeze_floor, freeze_cap = True, False
++                elif total_violation < -EPS:
++                    rem_after_cap = max(0.0, rem_space - sum(limit[i] for i in cap_viol))
++                    fr_after_cap = total_fr - sum(tracks[i].fr for i in cap_viol)
++                    fr_unit_before = rem_space / denom
++                    fr_unit_after = rem_after_cap / max(1.0, fr_after_cap) if fr_after_cap > EPS else math.inf
++                    if fr_unit_after >= fr_unit_before - EPS:
++                        freeze_floor, freeze_cap = False, True
++                    else:
++                        freeze_floor, freeze_cap = True, False
++                else:
++                    freeze_floor, freeze_cap = True, True
++            else:
++                freeze_floor = bool(floor_viol)
++                freeze_cap = bool(cap_viol)
++
++            if freeze_floor:
++                for i in floor_viol:
++                    flex_widths[i] = widths[i]
++                    frozen.add(i)
++            if freeze_cap:
++                for i in cap_viol:
++                    flex_widths[i] = limit[i]
++                    frozen.add(i)
++
+         for i in flex_indices:
+-            hyp = flex_avail * (tracks[i].fr / total_fr)
+-            widths[i] = min(limit[i], hyp)
++            widths[i] = flex_widths[i]
+ 
+     return [_round4(w) for w in widths], [_round4(b) for b in base], [
+         None if math.isinf(l) else _round4(l) for l in limit
+@@ -266,18 +389,19 @@
+     for p in placed:
+         if p.item.row_span == 1:
+             heights[p.row] = max(heights[p.row], p.item.height)
+-    for p in placed:
+-        if p.item.row_span > 1:
+-            rows = list(range(p.row, p.row + p.item.row_span))
+-            cur = sum(heights[r] for r in rows)
+-            extra = max(0.0, p.item.height - cur)
+-            if extra > EPS:
+-                for r in rows:
+-                    heights[r] += extra / len(rows)
++    for p in sorted([x for x in placed if x.item.row_span > 1], key=lambda x: x.item.row_span):
++        rows = list(range(p.row, p.row + p.item.row_span))
++        cur = sum(heights[r] for r in rows) + row_gap * (p.item.row_span - 1)
++        extra = max(0.0, p.item.height - cur)
++        if extra > EPS:
++            add = extra / len(rows)
++            for r in rows:
++                heights[r] += add
+     return [_round4(h) for h in heights]
+ 
+ 
+ def run(workload: Dict[str, Any]) -> Dict[str, Any]:
++    """Solve deterministic CSS Grid column/row track sizing and item placement."""
+     wl = copy.deepcopy(workload)
+     container_width = max(0.0, float(wl.get("container_width", 0.0)))
+     column_gap = max(0.0, float(wl.get("column_gap", 0.0)))
+@@ -293,22 +417,21 @@
+ 
+     col_x: List[float] = []
+     cx = 0.0
+-    for w in col_widths:
++    for idx, w in enumerate(col_widths):
+         col_x.append(_round4(cx))
+         cx += w + column_gap
+ 
+     row_y: List[float] = []
+     ry = 0.0
+-    for h in row_heights:
++    for idx, h in enumerate(row_heights):
+         row_y.append(_round4(ry))
+         ry += h + row_gap
+ 
+     boxes: Dict[str, Dict[str, Any]] = {}
+     for p in placed:
+         it = p.item
+-        # BUG 5b: omits inner column_gap * (col_span - 1) on spanning item rendered box width!
+-        w = sum(col_widths[p.col : p.col + it.col_span])
+-        h = sum(row_heights[p.row : p.row + it.row_span])
++        w = sum(col_widths[p.col : p.col + it.col_span]) + column_gap * (it.col_span - 1)
++        h = sum(row_heights[p.row : p.row + it.row_span]) + row_gap * (it.row_span - 1)
+         boxes[it.item_id] = {
+             "id": it.item_id,
+             "row": p.row,
+@@ -323,6 +446,7 @@
+ 
+     total_used_w = _round4(sum(col_widths) + column_gap * max(0, len(col_widths) - 1))
+     total_used_h = _round4(sum(row_heights) + row_gap * max(0, len(row_heights) - 1))
++
+     return {
+         "status": "ok",
+         "container_width": _round4(container_width),

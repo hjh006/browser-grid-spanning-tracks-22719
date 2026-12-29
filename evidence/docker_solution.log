@@ -1,0 +1,15 @@
+test_01_cli_sample_invocation (test_base.TestBaselineSmoke.test_01_cli_sample_invocation) ... ok
+test_02_equal_unbounded_fr_tracks_no_gap (test_base.TestBaselineSmoke.test_02_equal_unbounded_fr_tracks_no_gap) ... ok
+test_03_weighted_fr_tracks_with_gap (test_base.TestBaselineSmoke.test_03_weighted_fr_tracks_with_gap) ... ok
+test_04_fixed_px_tracks (test_base.TestBaselineSmoke.test_04_fixed_px_tracks) ... ok
+test_05_single_column_intrinsic_min_content (test_base.TestBaselineSmoke.test_05_single_column_intrinsic_min_content) ... ok
+test_06_basic_row_major_auto_placement (test_base.TestBaselineSmoke.test_06_basic_row_major_auto_placement) ... ok
+test_07_mixed_fixed_and_unbounded_fr (test_base.TestBaselineSmoke.test_07_mixed_fixed_and_unbounded_fr) ... ok
+test_08_empty_grid (test_base.TestBaselineSmoke.test_08_empty_grid) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.160s
+
+OK
+RUNNER RESULT: passed=True cases=42/42 blockers=0 rubric_100=100.0
+SOLUTION_REWARD=1

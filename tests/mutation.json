@@ -1,0 +1,65 @@
+{
+  "description": "10 targeted semantic mutants injected into solution/engine.py to prove 10/10 mutation kill rate.",
+  "mutants": [
+    {
+      "id": "M01_double_count_span_gap",
+      "description": "Omit spanned_gap from current_sum when sizing spanning items",
+      "find": "current_sum = sum(base[c] for c in cols) + spanned_gap",
+      "replace": "current_sum = sum(base[c] for c in cols)"
+    },
+    {
+      "id": "M02_no_cap_freeze_redistribution",
+      "description": "Do not freeze cap-violated fr tracks for remainder redistribution",
+      "find": "if freeze_cap:\n                for i in cap_viol:\n                    flex_widths[i] = limit[i]\n                    frozen.add(i)",
+      "replace": "if freeze_cap:\n                for i in unfrozen:\n                    flex_widths[i] = min(limit[i], hyp[i])\n                break"
+    },
+    {
+      "id": "M03_no_floor_freeze_on_fr",
+      "description": "Allow fr distribution to crush track below intrinsic base floor",
+      "find": "floor_viol = [i for i in unfrozen if hyp[i] < widths[i] - EPS]",
+      "replace": "floor_viol = []"
+    },
+    {
+      "id": "M04_no_waterfill_overflow",
+      "description": "Stop waterfill after freezing capped tracks without redistributing remainder",
+      "find": "active = [i for i in active if i not in hit]",
+      "replace": "break"
+    },
+    {
+      "id": "M05_reverse_span_order",
+      "description": "Process larger spans before smaller spans (violates CSS Grid §11.5)",
+      "find": "for span in sorted(span_groups.keys()):",
+      "replace": "for span in sorted(span_groups.keys(), reverse=True):"
+    },
+    {
+      "id": "M06_ignore_sum_fr_lt_one",
+      "description": "Divide by total_fr even when total_fr < 1.0",
+      "find": "denom = max(1.0, total_fr)  # CSS Grid §11.7.1: sum(fr) < 1 consumes only fraction of space",
+      "replace": "denom = total_fr"
+    },
+    {
+      "id": "M07_min_does_not_beat_max",
+      "description": "Do not clamp max_size up to min_size when min_size > max_size",
+      "find": "math.inf if t.max_size is None else max(t.min_size, t.max_size)",
+      "replace": "math.inf if t.max_size is None else t.max_size"
+    },
+    {
+      "id": "M08_omit_inner_gap_on_item_box_width",
+      "description": "Omit column_gap*(col_span-1) in spanning item rendered box width",
+      "find": "w = sum(col_widths[p.col : p.col + it.col_span]) + column_gap * (it.col_span - 1)",
+      "replace": "w = sum(col_widths[p.col : p.col + it.col_span])"
+    },
+    {
+      "id": "M09_omit_row_gap_on_spanning_rows",
+      "description": "Omit row_gap deduction when sizing row-spanning items",
+      "find": "cur = sum(heights[r] for r in rows) + row_gap * (p.item.row_span - 1)",
+      "replace": "cur = sum(heights[r] for r in rows)"
+    },
+    {
+      "id": "M10_disable_dense_backfill",
+      "description": "Ignore dense auto_flow packing flag",
+      "find": "dense = \"dense\" in str(wl.get(\"auto_flow\", \"row\")).lower()",
+      "replace": "dense = False"
+    }
+  ]
+}

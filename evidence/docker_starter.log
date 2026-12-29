@@ -1,0 +1,30 @@
+test_01_cli_sample_invocation (test_base.TestBaselineSmoke.test_01_cli_sample_invocation) ... ok
+test_02_equal_unbounded_fr_tracks_no_gap (test_base.TestBaselineSmoke.test_02_equal_unbounded_fr_tracks_no_gap) ... ok
+test_03_weighted_fr_tracks_with_gap (test_base.TestBaselineSmoke.test_03_weighted_fr_tracks_with_gap) ... ok
+test_04_fixed_px_tracks (test_base.TestBaselineSmoke.test_04_fixed_px_tracks) ... ok
+test_05_single_column_intrinsic_min_content (test_base.TestBaselineSmoke.test_05_single_column_intrinsic_min_content) ... ok
+test_06_basic_row_major_auto_placement (test_base.TestBaselineSmoke.test_06_basic_row_major_auto_placement) ... ok
+test_07_mixed_fixed_and_unbounded_fr (test_base.TestBaselineSmoke.test_07_mixed_fixed_and_unbounded_fr) ... ok
+test_08_empty_grid (test_base.TestBaselineSmoke.test_08_empty_grid) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.167s
+
+OK
+RUNNER RESULT: passed=False cases=9/42 blockers=90 rubric_100=46.41
+  FAIL core_01_bid87409_canonical_cap40_gap10_width110: diffs=['column_widths: got=[40.0, 50.0] exp=[40.0, 60.0]', 'total_used_width: got=100.0 exp=110.0'] blockers=['B3_CAP_AND_BOUND_VIOLATION:column_widths', 'B5_WIDTH_CONSERVATION:total_used_width']
+  FAIL core_02_bid87409_with_spanning_item_and_cap40: diffs=['column_widths: got=[40.0, 50.0] exp=[40.0, 60.0]', 'base_sizes: got=[40.0, 45.0] exp=[40.0, 40.0]'] blockers=['B6_SPAN_GEOMETRY:item_span2_width=90.0!=exp=100.0', 'B2_SPANNING_GAP_DEDUP:column_widths']
+  FAIL core_03_spanning_min_content_does_not_double_count_gap: diffs=['column_widths: got=[50.0, 50.0] exp=[40.0, 40.0]', 'base_sizes: got=[50.0, 50.0] exp=[40.0, 40.0]'] blockers=['B6_SPAN_GEOMETRY:item_s_width=100.0!=exp=120.0', 'B2_SPANNING_GAP_DEDUP:column_widths']
+  FAIL core_04_span3_deducts_two_gaps: diffs=['column_widths: got=[40.0, 40.0, 40.0] exp=[30.0, 30.0, 30.0]', 'base_sizes: got=[40.0, 40.0, 40.0] exp=[30.0, 30.0, 30.0]'] blockers=['B6_SPAN_GEOMETRY:item_s3_width=120.0!=exp=150.0', 'B2_SPANNING_GAP_DEDUP:column_widths']
+  FAIL core_05_spanning_item_smaller_than_gap_adds_zero: diffs=['column_widths: got=[6.6667, 6.6667, 6.6667] exp=[0.0, 0.0, 0.0]', 'base_sizes: got=[6.6667, 6.6667, 6.6667] exp=[0.0, 0.0, 0.0]'] blockers=['B6_SPAN_GEOMETRY:item_tiny_width=20.0001!=exp=50.0001', 'B2_SPANNING_GAP_DEDUP:column_widths']
+  FAIL core_06_spanning_waterfill_capped_first_track: diffs=['column_widths: got=[30.0, 55.0] exp=[30.0, 70.0]', 'base_sizes: got=[30.0, 55.0] exp=[30.0, 70.0]'] blockers=['B6_SPAN_GEOMETRY:item_s_width=85.0!=exp=95.0', 'B2_SPANNING_GAP_DEDUP:column_widths']
+  FAIL core_07_cascade_double_cap_freeze_redistribution: diffs=['column_widths: got=[30.0, 50.0, 35.0] exp=[30.0, 50.0, 60.0]', 'total_used_width: got=135.0 exp=160.0'] blockers=['B3_CAP_AND_BOUND_VIOLATION:column_widths', 'B5_WIDTH_CONSERVATION:total_used_width']
+  FAIL core_08_two_stage_iterative_cap_freeze: diffs=['column_widths: got=[50.0, 100.0, 100.0] exp=[50.0, 110.0, 140.0]', 'total_used_width: got=270.0 exp=320.0'] blockers=['B3_CAP_AND_BOUND_VIOLATION:column_widths', 'B5_WIDTH_CONSERVATION:total_used_width']
+  FAIL core_09_weighted_fr_after_cap_freeze: diffs=['column_widths: got=[20.0, 44.0, 132.0, 40.0] exp=[20.0, 50.0, 150.0, 40.0]', 'total_used_width: got=266.0 exp=290.0'] blockers=['B3_CAP_AND_BOUND_VIOLATION:column_widths', 'B5_WIDTH_CONSERVATION:total_used_width']
+  FAIL core_10_floor_freeze_protects_intrinsic_min_on_fr: diffs=['column_widths: got=[50.0, 50.0] exp=[70.0, 30.0]', 'item[wide].width: got=50.0 exp=70.0'] blockers=['B4_FLOOR_PRESERVATION:col_0_below_base(50.0<70.0)', 'B4_FLOOR_PRESERVATION:column_widths']
+  FAIL core_11_simultaneous_floor_and_cap_freeze: diffs=['column_widths: got=[66.6667, 25.0, 66.6667] exp=[87.5, 25.0, 87.5]', 'total_used_width: got=178.3334 exp=220.0'] blockers=['B4_FLOOR_PRESERVATION:col_0_below_base(66.6667<80.0)', 'B4_FLOOR_PRESERVATION:column_widths']
+  FAIL core_12_spanning_order_span2_before_span3: diffs=['column_widths: got=[55.0, 55.0, 46.6667] exp=[56.6667, 56.6667, 6.6667]', 'base_sizes: got=[55.0, 55.0, 46.6667] exp=[56.6667, 56.6667, 6.6667]'] blockers=['B6_SPAN_GEOMETRY:item_s3_width=156.6667!=exp=176.6667', 'B6_SPAN_GEOMETRY:item_s2_width=110.0!=exp=120.0']
+  FAIL core_13_sum_fr_less_than_one_partial_fill: diffs=['column_widths: got=[100.0, 100.0] exp=[50.0, 50.0]', 'total_used_width: got=210.0 exp=110.0'] blockers=['B3_CAP_AND_BOUND_VIOLATION:column_widths', 'B5_WIDTH_CONSERVATION:total_used_width']
+  FAIL core_14_spanning_item_box_width_includes_inner_gaps: diffs=['item[banner].width: got=300.0 exp=340.0'] blockers=['B6_SPAN_GEOMETRY:item_banner_width=300.0!=exp=340.0', 'B6_SPAN_GEOMETRY:item_banner_width']
+  FAIL core_15_spanning_over_fixed_and_auto_track: diffs=['column_widths: got=[60.0, 60.0] exp=[60.0, 50.0]', 'base_sizes: got=[60.0, 60.0] exp=[60.0, 50.0]'] blockers=['B6_SPAN_GEOMETRY:item_sp_width=120.0!=exp=130.0', 'B2_SPANNING_GAP_DEDUP:column_widths']
+STARTER_EC=1 REWARD=0

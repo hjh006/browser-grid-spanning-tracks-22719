@@ -1,0 +1,36 @@
+version = "1.0"
+
+[metadata]
+id = "browser-grid-spanning-tracks-22719"
+order_id = 22719
+bid_id = 87409
+title = "Fix CSS Grid Track Sizing: Spanning-Item Gap Double-Counting & Capped-Track Remainder Redistribution"
+category = "bug-fixing"
+domain = "browser-engine"
+difficulty = "expert"
+language = "python"
+python_min_version = "3.12"
+stdlib_only = true
+tags = [
+  "browser-engine",
+  "css-grid",
+  "track-sizing",
+  "spanning-items",
+  "column-gap",
+  "cap-freeze-redistribution",
+  "bug-fixing"
+]
+
+[verifier]
+timeout_sec = 120.0
+entrypoint = "tests/test.sh"
+
+[agent]
+timeout_sec = 900.0
+
+[environment]
+build_timeout_sec = 300.0
+cpus = 2
+memory_mb = 2048
+storage_mb = 2048
+network = false
